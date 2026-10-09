@@ -2,7 +2,7 @@
  * CS:APP Data Lab 
  * 
  * <Please put your name and userid here>
- * 
+ *蔡靖楠24301020011 
  * bits.c - Source file with your solutions to the Lab.
  *          This is the file you will hand in to your instructor.
  *
@@ -146,7 +146,7 @@ NOTES:
  *   Rating: 1
  */
 int signMask(void) {
-  return 1;
+  return 1<<31;
 }
 
 // P2
@@ -158,7 +158,7 @@ int signMask(void) {
  *   Rating: 2
  */
 int bitXor(int x, int y) {
-	return 2;
+	return ~(~(x&~y)&~(~x&y));
 }
 
 // P3
@@ -170,7 +170,7 @@ int bitXor(int x, int y) {
  *   Rating: 3
  */
 int negativePart(int x){
-  return 3;
+  return (~x+1)&(x>>31);
 }
 
 
@@ -185,7 +185,9 @@ int negativePart(int x){
  *   Rating: 4
  */
 int copyByteWithin(int x, int src, int dst) {
-  return 4;
+	int byte =(x>>(src<<3))&0xFF;
+	int mask =~(0xFF<<(dst<<3));
+  return (x&mask)|(byte<<(dst<<3));
 }
 
 // P5
@@ -198,7 +200,7 @@ int copyByteWithin(int x, int src, int dst) {
  *   Rating: 4
  */
 int logicalShift(int x, int n) {
-  return 5;
+  return (x>>n)&~((1<<31)>>n<<1);
 }
 
 // P6
@@ -210,7 +212,9 @@ int logicalShift(int x, int n) {
  *   Rating: 4
  */
 int swapNibblePairs(int x) {
-  return 6;
+	int mask=0x0F|(0x0F<<8);
+	mask=mask|(mask<<16);
+  return ((x&mask)<<4)|((x>>4)&mask);
 }
 
 // P7
@@ -223,7 +227,9 @@ int swapNibblePairs(int x) {
  *   Rating: 4
  */
 int secondLowestZeroBit(int x) {
-  return 7;
+	int lowest0=~x&(x+1);
+	int x1=x|lowest0;
+  return ~x1&(x1+1);
 }
 
 // P8
@@ -236,7 +242,12 @@ int secondLowestZeroBit(int x) {
  *   Rating: 5
  */
 int oddParity(int x) {
-  return 8;
+	x=x^(x>>16);
+	x=x^(x>>8);
+	x=x^(x>>4);
+	x=x^(x>>2);
+	x=x^(x>>1);
+  return !(x&1);
 }
 
 // P9
@@ -249,7 +260,9 @@ int oddParity(int x) {
  *   Rating: 5
  */
 int rotateRightBits(int x, int n) {
-  return 9;
+	int rightPart=(x>>n)&~((1<<31)>>n<<1);
+	int leftPart=x<<1<<(32+~n);
+  return rightPart|leftPart;
 }
 
 // P10
@@ -264,7 +277,10 @@ int rotateRightBits(int x, int n) {
  *   Rating: 5
  */
 int roundEvenPow2(int x, int n) {
-  return 10;
+	int q=x>>n;
+	int half=1<<(n+~0);
+	int bias=half+(q&1)+~0;
+  return (x+bias)>>n<<n;
 }
 
 // P11
@@ -280,7 +296,14 @@ int roundEvenPow2(int x, int n) {
  *   Rating: 5
  */
 int midpointTowardFirst(int x, int y) {
-  return 11;
+  int common = x & y;
+  int diff = x ^ y;
+  int floor = common + (diff >> 1);
+  int ds = (x ^ y) >> 31;
+  int sub = x + ~y + 1;
+  int xGreater = ((~ds & ~(sub >> 31)) | (ds & ~(x >> 31))) & 1;
+  int correction = (diff & 1) & xGreater;
+  return floor + correction;
 }
 
 
@@ -294,7 +317,26 @@ int midpointTowardFirst(int x, int y) {
  *   Rating: 7
  */
 int isBetweenEitherOrder(int x, int a, int b) {
-  return 12;
+    int sx = x >> 31;
+    int sa = a >> 31;
+    int sb = b >> 31;
+    int ds = sx ^ sa;
+    int diff = x + ~a + 1;
+    int x_less_a = (ds & sx) | (~ds & (diff >> 31));
+    ds = sx ^ sb;
+    diff = x + ~b + 1;
+    int x_less_b = (ds & sx) | (~ds & (diff >> 31));
+    ds = sb ^ sx;
+    diff = b + ~x + 1;
+    int b_less_x = (ds & sb) | (~ds & (diff >> 31));
+    ds = sa ^ sx;
+    diff = a + ~x + 1;
+    int a_less_x = (ds & sa) | (~ds & (diff >> 31));
+    int ge_a = !x_less_a;
+    int le_b = !b_less_x;
+    int ge_b = !x_less_b;
+    int le_a = !a_less_x;
+    return (ge_a & le_b) | (ge_b & le_a);
 }
 
 // P13
@@ -307,7 +349,17 @@ int isBetweenEitherOrder(int x, int a, int b) {
  *   Rating: 7
  */
 int mul5Sat(int x) {
-  return 13;
+    int five = (x << 2) + x;
+    int signX = x >> 31;                 // 0 或 -1
+    int threshold = (0x19 << 24) | (0x99 << 16) | (0x99 << 8) | 0x9A; // 0x1999999A
+    int posPart = x + ~threshold + 1;    // x - threshold
+    int negPart = x + threshold;         // x + threshold
+    int posOverflow = ~signX & ~(posPart >> 31);
+    int negOverflow = signX & ((negPart + ~0) >> 31);
+    int overflow = posOverflow | negOverflow;
+    int signBit = 1 << 31;
+    int sat = signX ^ ~signBit;          // 正数 0x7FFFFFFF，负数 0x80000000
+    return (overflow & sat) | (~overflow & five);
 }
 
 // P14
@@ -320,7 +372,22 @@ int mul5Sat(int x) {
  *   Rating: 7
  */
 int classifyAdd3(int x, int y, int z) {
-  return 14;
+    int s1 = x + y;
+    int carry1 = ((x & y) | ((x | y) & ~s1)) >> 31 & 1;
+    int s2 = s1 + z;
+    int carry2 = ((s1 & z) | ((s1 | z) & ~s2)) >> 31 & 1;
+    int carry = carry1 + carry2;
+    int hi = (x >> 31) + (y >> 31) + (z >> 31) + carry;
+    int hi_sign = hi >> 31;              
+    int hi_pos = !hi_sign & !!hi;        
+    int hi_zero = !hi;                   
+    int hi_neg = hi_sign & 1;          
+    int hi_neg_one = !(hi + 1);        
+    int hi_lt_neg1 = hi_neg & !hi_neg_one; 
+    int s2_high = s2 >> 31 & 1;          
+    int pos_ov = hi_pos | (hi_zero & s2_high);
+    int neg_ov = hi_lt_neg1 | (hi_neg_one & !s2_high);
+    return pos_ov | (neg_ov << 31 >> 31);
 }
 
 // P15
@@ -337,9 +404,57 @@ int classifyAdd3(int x, int y, int z) {
  *   Rating: 7
  */
 unsigned floatScaleThreeHalves(unsigned uf) {
-  return 15;
+    unsigned sign = uf & 0x80000000u;
+    unsigned exp = (uf >> 23) & 0xFF;
+    unsigned frac = uf & 0x7FFFFF;
+    if (exp == 0xFF) return uf;
+    if (exp == 0 && frac == 0) return sign;
+    unsigned M;
+    int E;
+    if (exp == 0) {
+        M = frac;
+        E = -126;
+    } else {
+        M = frac | 0x800000;
+        E = exp - 127;
+    }
+    unsigned P = M + M + M;
+    int pos = 31;
+    while (!(P & (1u << pos))) pos--;
+    unsigned M_new;
+    int exp_new;
+    if (pos >= 23) {
+        int shift = pos - 23;
+        M_new = P >> shift;
+        unsigned lost = P & ((1u << shift) - 1);
+        unsigned half = 1u << (shift - 1);
+        if (lost > half || (lost == half && (M_new & 1))) {
+            M_new++;
+            if (M_new & 0x1000000) {
+                M_new >>= 1;
+                shift++;
+            }
+        }
+        exp_new = E + pos + 103;
+    } else {
+        int shift = 23 - pos;
+        M_new = P << shift;
+        exp_new = E + pos + 103;
+    }
+    if (exp_new >= 255) return sign | 0x7F800000;
+    if (exp_new <= 0) {
+        int rshift = 1 - exp_new;
+        if (rshift >= 24) return sign;
+        unsigned lost = M_new & ((1u << rshift) - 1);
+        unsigned half = 1u << (rshift - 1);
+        unsigned M_sub = M_new >> rshift;
+        if (lost > half || (lost == half && (M_sub & 1))) M_sub++;
+        if (M_sub & 0x800000) return sign | (1 << 23);
+        return sign | M_sub;
+    }
+    return sign | (exp_new << 23) | (M_new & 0x7FFFFF);
 }
-
+	
 // P16
 /* 
  * floatRoundEven - round the floating-point value represented by uf to the
@@ -353,7 +468,30 @@ unsigned floatScaleThreeHalves(unsigned uf) {
  *   Rating: 10
  */
 unsigned floatRoundEven(unsigned uf) {
-  return 16;
+    unsigned sign = uf & 0x80000000u;
+    unsigned exp = (uf >> 23) & 0xFF;
+    unsigned frac = uf & 0x7FFFFF;
+    if (exp == 0xFF) return uf;
+    if (exp < 126 || (exp == 126 && frac == 0)) return sign;
+    if (exp == 126 && frac > 0) return sign | 0x3F800000u;
+    int E = exp - 127;
+    if (E >= 23) return uf;
+    int shift = 23 - E;
+    unsigned m = frac | 0x800000;
+    unsigned half = 1u << (shift - 1);
+    unsigned lost = m & ((1u << shift) - 1);
+    unsigned q = m >> shift;
+    if (lost > half || (lost == half && (q & 1))) q++;
+    if (q & 0x1000000) {
+        q >>= 1;
+        E++;
+    }
+    if (q == 0) return sign;
+    int pos = 31;
+    while (!(q & (1u << pos))) pos--;
+    unsigned exp_new = pos + 127;
+    unsigned frac_new = (q << (23 - pos)) & 0x7FFFFF;
+    return sign | (exp_new << 23) | frac_new;
 }
 
 // P17
@@ -367,11 +505,30 @@ unsigned floatRoundEven(unsigned uf) {
  *   Rating: 10
  */
 unsigned float_i2f(int x) {
-  return 17;
+	if (x == 0) return 0;
+	unsigned sign = 0;
+	unsigned abs;
+	if (x < 0) { sign = 0x80000000u; abs = -x; }
+	else abs = x;
+	int pos = 31;
+	while (!(abs & (1u << pos))) pos--;
+	unsigned exp = pos + 127;
+	unsigned frac;
+	if (pos <= 23) {
+		frac = (abs << (23 - pos)) & 0x7FFFFF;
+	}
+	else {
+		int shift = pos - 23;
+		unsigned m = abs >> shift;
+		unsigned lost = abs & ((1u << shift) - 1);
+		unsigned half = 1u << (shift - 1);
+		if (lost > half || (lost == half && (m & 1))) m = m + 1;
+		if (m & 0x1000000) { m = m >> 1; exp = exp + 1; }
+		frac = m & 0x7FFFFF;
+	}
+	return sign | (exp << 23) | frac;
 }
-
-
-
+	
 // P18
 /*
  * bitCount - return count of number of 1's in the binary representation of x
@@ -381,7 +538,20 @@ unsigned float_i2f(int x) {
  *   Rating: 10
  */
 int bitCount(int x) {
-  return 18;
+	int m1 = 0x55 | (0x55 << 8);
+	m1 = m1 | (m1 << 16);
+	int m2 = 0x33 | (0x33 << 8);
+	m2 = m2 | (m2 << 16);
+	int m4 = 0x0F | (0x0F << 8);
+	m4 = m4 | (m4 << 16);
+	int m8 = 0xFF | (0xFF << 16);
+	int m16 = 0xFF | (0xFF << 8);
+	x = (x & m1) + ((x >> 1) & m1);
+	x = (x & m2) + ((x >> 2) & m2);
+	x = (x & m4) + ((x >> 4) & m4);
+	x = (x & m8) + ((x >> 8) & m8);
+	x = (x & m16) + ((x >> 16) & m16);
+	return x;
 }
 
 // P19
@@ -393,7 +563,19 @@ int bitCount(int x) {
  *   Max ops: 34
  *   Rating: 10
  */
-int bitReverse(int x)
-{
-  return 19;
+int bitReverse(int x) {
+    int v = x;
+    int m1 = 0x55 | (0x55 << 8);
+    m1 = m1 | (m1 << 16);          // 0x55555555
+    int m2 = 0x33 | (0x33 << 8);
+    m2 = m2 | (m2 << 16);          // 0x33333333
+    int m4 = 0x0F | (0x0F << 8);
+    m4 = m4 | (m4 << 16);          // 0x0F0F0F0F
+    int m8 = 0xFF | (0xFF << 16);  // 0x00FF00FF
+    v = ((v >> 1) & m1) | ((v & m1) << 1);
+    v = ((v >> 2) & m2) | ((v & m2) << 2);
+    v = ((v >> 4) & m4) | ((v & m4) << 4);
+    v = ((v >> 8) & m8) | ((v & m8) << 8);
+    v = ((v >> 16) & (0xFF | (0xFF << 8))) | (v << 16);
+    return v;
 }

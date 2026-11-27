@@ -13,7 +13,7 @@
 
 ### 2. 正确性测试（./btest）
 
-![btest 满分](image0.png)
+![btest 满分（110/110）](btest.png)
 
 ---
 
